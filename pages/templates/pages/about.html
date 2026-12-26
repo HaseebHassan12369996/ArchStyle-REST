@@ -1,0 +1,15 @@
+{% extends 'pages/base.html' %}
+{% block title %}About | ArchStyle{% endblock %}
+{% block content %}
+<section class="page-banner"><p class="eyebrow">ABOUT THE PROJECT</p><h1>Learning architecture through practice</h1><p>A small educational application demonstrating RESTful client-server communication.</p></section>
+<section class="section">
+    <div class="section-heading"><h2>Project overview</h2></div>
+    <p class="intro">ArchStyle introduces software architecture styles related to parallel and distributed computing. It also demonstrates how a browser communicates with a Python server through REST APIs and exchanges JSON data.</p>
+    <div class="grid two">
+        <article class="info-card"><h3>Frontend</h3><p>HTML structures the pages, CSS styles the interface, and JavaScript Fetch API sends HTTP requests and reads JSON responses.</p></article>
+        <article class="info-card"><h3>Backend</h3><p>Django handles page requests, Django REST Framework provides API endpoints, and the database stores architecture styles.</p></article>
+        <article class="info-card"><h3>HTTP methods</h3><p>GET reads records, POST creates a record, PUT updates a record, and DELETE removes a record.</p></article>
+        <article class="info-card"><h3>Data format</h3><p>The API uses JSON for structured request bodies and responses, with HTTP status codes indicating the result.</p></article>
+    </div>
+</section>
+{% endblock %}

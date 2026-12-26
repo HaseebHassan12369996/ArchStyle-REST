@@ -1,0 +1,169 @@
+{% extends 'pages/base.html' %}
+{% block title %}Manage Styles | ArchStyle{% endblock %}
+{% block content %}
+<section class="page-banner"><p class="eyebrow">REST API DEMONSTRATION</p><h1>Manage Architecture Styles</h1><p>Create, update and delete database records through HTTP requests.</p></section>
+<section class="section manage-layout">
+    <div class="form-panel">
+        <div class="section-heading"><p class="eyebrow">CREATE / UPDATE</p><h2 id="form-title">Add a new style</h2></div>
+        <form id="style-form">
+            <label for="name">Architecture name</label>
+            <input id="name" name="name" maxlength="150" required placeholder="e.g. Master-Worker Architecture">
+            <label for="category">Category</label>
+            <input id="category" name="category" maxlength="100" required placeholder="e.g. Distributed Architecture">
+            <label for="description">Description</label>
+            <textarea id="description" name="description" rows="4" required placeholder="Explain how this architecture works..."></textarea>
+            <label for="example">Example</label>
+            <input id="example" name="example" maxlength="250" required placeholder="e.g. Parallel data processing">
+            <div class="form-actions">
+                <button class="button button-primary" id="save-button" type="submit">Add style (POST)</button>
+                <button class="button button-muted" id="cancel-edit" type="button" hidden>Cancel edit</button>
+            </div>
+        </form>
+        <div id="form-message" class="notice" role="status">Ready. Form submissions are sent as JSON.</div>
+    </div>
+    <div class="records-panel">
+        <div class="section-heading"><p class="eyebrow">DATABASE RECORDS</p><h2>Saved styles</h2><p class="muted">GET retrieves records. Edit uses PUT. Delete uses DELETE.</p></div>
+        <div id="records-status" class="notice">Loading records...</div>
+        <div id="records-list" class="record-list"></div>
+    </div>
+</section>
+<section class="section api-reference">
+    <h2>API endpoints used</h2>
+    <ul>
+        <li><code>GET /api/styles/</code> — list all styles</li>
+        <li><code>POST /api/styles/</code> — create a style</li>
+        <li><code>GET /api/styles/ID/</code> — retrieve one style</li>
+        <li><code>PUT /api/styles/ID/</code> — update a style</li>
+        <li><code>DELETE /api/styles/ID/</code> — delete a style</li>
+    </ul>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+const collectionUrl = '/api/styles/';
+const form = document.getElementById('style-form');
+const recordsList = document.getElementById('records-list');
+const recordsStatus = document.getElementById('records-status');
+const formMessage = document.getElementById('form-message');
+const saveButton = document.getElementById('save-button');
+const cancelButton = document.getElementById('cancel-edit');
+let editingId = null;
+
+function getCookie(name) {
+    const cookie = document.cookie.split(';').map(value => value.trim()).find(value => value.startsWith(name + '='));
+    return cookie ? decodeURIComponent(cookie.split('=').slice(1).join('=')) : '';
+}
+function setMessage(element, message, type) {
+    element.textContent = message;
+    element.className = 'notice ' + (type || '');
+}
+function formData() {
+    return {
+        name: document.getElementById('name').value.trim(),
+        category: document.getElementById('category').value.trim(),
+        description: document.getElementById('description').value.trim(),
+        example: document.getElementById('example').value.trim()
+    };
+}
+function resetForm() {
+    form.reset();
+    editingId = null;
+    document.getElementById('form-title').textContent = 'Add a new style';
+    saveButton.textContent = 'Add style (POST)';
+    cancelButton.hidden = true;
+}
+async function loadRecords() {
+    recordsStatus.textContent = 'Loading records from GET /api/styles/...';
+    try {
+        const response = await fetch(collectionUrl);
+        const data = await response.json();
+        if (!response.ok) throw new Error(JSON.stringify(data));
+        recordsList.replaceChildren();
+        data.forEach(style => {
+            const item = document.createElement('article');
+            item.className = 'record';
+            const info = document.createElement('div');
+            const title = document.createElement('h3');
+            title.textContent = '#' + style.id + ' ' + style.name;
+            const meta = document.createElement('p');
+            meta.textContent = style.category + ' · ' + style.example;
+            info.append(title, meta);
+            const actions = document.createElement('div');
+            actions.className = 'record-actions';
+            const edit = document.createElement('button');
+            edit.className = 'button button-small button-muted';
+            edit.textContent = 'Edit (PUT)';
+            edit.type = 'button';
+            edit.addEventListener('click', () => startEdit(style));
+            const remove = document.createElement('button');
+            remove.className = 'button button-small button-danger';
+            remove.textContent = 'Delete';
+            remove.type = 'button';
+            remove.addEventListener('click', () => deleteStyle(style.id, style.name));
+            actions.append(edit, remove);
+            item.append(info, actions);
+            recordsList.appendChild(item);
+        });
+        recordsStatus.textContent = data.length + ' record(s) received from the server.';
+        recordsStatus.className = 'notice success';
+        if (!data.length) recordsList.textContent = 'No styles yet. Add the first one using the form.';
+    } catch (error) {
+        setMessage(recordsStatus, 'Unable to retrieve records: ' + error.message, 'error');
+    }
+}
+function startEdit(style) {
+    editingId = style.id;
+    document.getElementById('name').value = style.name;
+    document.getElementById('category').value = style.category;
+    document.getElementById('description').value = style.description;
+    document.getElementById('example').value = style.example;
+    document.getElementById('form-title').textContent = 'Edit style #' + style.id;
+    saveButton.textContent = 'Save changes (PUT)';
+    cancelButton.hidden = false;
+    document.getElementById('name').focus();
+}
+async function deleteStyle(id, name) {
+    if (!confirm('Delete "' + name + '"? This cannot be undone.')) return;
+    try {
+        const response = await fetch(collectionUrl + id + '/', {
+            method: 'DELETE',
+            headers: {'X-CSRFToken': getCookie('csrftoken')}
+        });
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(JSON.stringify(errorData));
+        }
+        setMessage(formMessage, 'Deleted "' + name + '" successfully (HTTP 204 DELETE).', 'success');
+        if (editingId === id) resetForm();
+        await loadRecords();
+    } catch (error) {
+        setMessage(formMessage, 'Delete failed: ' + error.message, 'error');
+    }
+}
+form.addEventListener('submit', async event => {
+    event.preventDefault();
+    const isEditing = editingId !== null;
+    const url = isEditing ? collectionUrl + editingId + '/' : collectionUrl;
+    const method = isEditing ? 'PUT' : 'POST';
+    saveButton.disabled = true;
+    try {
+        const response = await fetch(url, {
+            method,
+            headers: {'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken')},
+            body: JSON.stringify(formData())
+        });
+        const data = response.status === 204 ? {} : await response.json();
+        if (!response.ok) throw new Error(JSON.stringify(data));
+        setMessage(formMessage, (isEditing ? 'Updated' : 'Created') + ' successfully (HTTP ' + response.status + ' ' + method + ').', 'success');
+        resetForm();
+        await loadRecords();
+    } catch (error) {
+        setMessage(formMessage, 'Request failed: ' + error.message, 'error');
+    } finally {
+        saveButton.disabled = false;
+    }
+});
+cancelButton.addEventListener('click', resetForm);
+loadRecords();
+</script>
+{% endblock %}

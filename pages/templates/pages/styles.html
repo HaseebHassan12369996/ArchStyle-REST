@@ -1,0 +1,47 @@
+{% extends 'pages/base.html' %}
+{% block title %}Architecture Styles | ArchStyle{% endblock %}
+{% block content %}
+<section class="page-banner"><p class="eyebrow">EXPLORE THE CONCEPTS</p><h1>Architecture Styles</h1><p>Different ways to organize software components and communication.</p></section>
+<section class="section">
+    <div class="section-heading"><h2>Browse the collection</h2><p class="muted">This content is loaded dynamically from <code>GET /api/styles/</code>.</p></div>
+    <div id="styles-status" class="notice">Loading styles from the server...</div>
+    <div id="architecture-container" class="grid three"></div>
+    <p class="api-link">API endpoint: <a href="/api/styles/">/api/styles/</a></p>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+async function loadStyles() {
+    const container = document.getElementById('architecture-container');
+    const status = document.getElementById('styles-status');
+    try {
+        const response = await fetch('/api/styles/');
+        if (!response.ok) throw new Error('Server returned HTTP ' + response.status);
+        const data = await response.json();
+        container.replaceChildren();
+        data.forEach(style => {
+            const card = document.createElement('article');
+            card.className = 'info-card';
+            const category = document.createElement('span');
+            category.className = 'pill';
+            category.textContent = style.category;
+            const title = document.createElement('h3');
+            title.textContent = style.name;
+            const description = document.createElement('p');
+            description.textContent = style.description;
+            const example = document.createElement('p');
+            example.className = 'example';
+            example.textContent = 'Examples: ' + style.example;
+            card.append(category, title, description, example);
+            container.appendChild(card);
+        });
+        status.textContent = data.length + ' architecture styles loaded successfully from the REST API.';
+        status.className = 'notice success';
+    } catch (error) {
+        status.textContent = 'Could not load styles. Check that the Django server is running. ' + error.message;
+        status.className = 'notice error';
+    }
+}
+loadStyles();
+</script>
+{% endblock %}

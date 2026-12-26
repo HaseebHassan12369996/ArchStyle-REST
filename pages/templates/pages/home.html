@@ -1,0 +1,26 @@
+{% extends 'pages/base.html' %}
+{% block title %}Home | ArchStyle{% endblock %}
+{% block content %}
+<section class="hero">
+    <p class="eyebrow">SOFTWARE ARCHITECTURE · PARALLEL & DISTRIBUTED COMPUTING</p>
+    <h1>Understand how<br><span>software systems work.</span></h1>
+    <p>Explore the architectural styles that organize components, coordinate communication and help build scalable systems.</p>
+    <div class="hero-actions">
+        <a href="{% url 'styles' %}" class="button button-primary">Explore styles</a>
+        <a href="{% url 'manage' %}" class="button button-outline">Try the REST API</a>
+    </div>
+</section>
+<section class="section">
+    <div class="section-heading"><p class="eyebrow">THE BIG PICTURE</p><h2>What is software architecture?</h2></div>
+    <p class="intro">Software architecture describes the high-level structure of a software system. It defines its main components, their responsibilities and the way they communicate.</p>
+    <div class="grid three">
+        <article class="info-card"><div class="icon">01</div><h3>Structure</h3><p>Organizes a system into components, services or layers.</p></article>
+        <article class="info-card"><div class="icon">02</div><h3>Communication</h3><p>Defines how components exchange data and coordinate work.</p></article>
+        <article class="info-card"><div class="icon">03</div><h3>Scalability</h3><p>Helps systems respond to growth and changing workloads.</p></article>
+    </div>
+</section>
+<section class="api-strip">
+    <div><p class="eyebrow">LEARN BY INTERACTING</p><h2>A real REST API powers this website.</h2><p>Architecture information is stored on the server and exchanged with the browser as JSON.</p></div>
+    <a href="/api/styles/" class="button button-light">View JSON response ↗</a>
+</section>
+{% endblock %}
